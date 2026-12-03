@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Truco Online - Naipes Españoles y Bots</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="auth-screen" class="auth-container">
+    <div class="auth-box">
+      <div class="auth-emblema">🌞 ⚔️ 🏆 🌿</div>
+      <h1>Truco Criollo Online</h1>
+      <p>Ingresá con tu cuenta o creá una nueva para sentarte a la mesa</p>
+      <input type="text" id="auth-usuario" placeholder="Nombre de usuario">
+      <input type="password" id="auth-clave" placeholder="Contraseña">
+      <input type="text" id="auth-sala" placeholder="Nombre de sala (ej: mesa1)" value="mesa1">
+
+      <select id="auth-modo" class="select-modo">
+        <option value="2">Modo: 2 Jugadores (1 vs 1)</option>
+        <option value="4">Modo: 4 Jugadores (2 vs 2)</option>
+      </select>
+
+      <div class="auth-buttons">
+        <button onclick="autenticar('login')">Entrar a la Mesa</button>
+        <button class="btn-sec" onclick="autenticar('registro')">Registrarse</button>
+      </div>
+      <div id="auth-error" class="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE JUEGO -->
+  <div id="game-screen" class="game-layout hidden">
+    <div class="mesa">
+      <div class="mesa-header">
+        <div class="info-sala">
+          <span>Sala: <strong id="lbl-sala"></strong></span>
+          <span class="separador">•</span>
+          <span>Jugador: <strong id="lbl-usuario"></strong></span>
+        </div>
+        <div id="lista-jugadores" class="lista-jugadores">Esperando jugadores...</div>
+        <div class="controles-bots">
+          <button class="btn-bot" onclick="agregarBot()">+ Bot</button>
+          <button class="btn-bot-del" onclick="quitarBots()">Quitar Bots</button>
+        </div>
+      </div>
+
+      <!-- TAPETE DE PAÑO VERDE AMPLIADO CON DETALLES DE MADERA -->
+      <div class="tapete">
+        <div class="tapete-marco-interno"></div>
+        <div id="marcador-rondas" class="marcador-rondas" title="Rondas de la mano">
+          <span class="ronda-chip">1ª</span>
+          <span class="ronda-chip">2ª</span>
+          <span class="ronda-chip">3ª</span>
+        </div>
+        <div id="cantos-container" class="cantos-container"></div>
+        <div id="cartas-mesa" class="cartas-mesa"></div>
+        <div id="turno-indicador" class="turno-indicador">Presioná "Repartir Cartas" para comenzar</div>
+      </div>
+
+      <!-- ZONA DEL JUGADOR -->
+      <div class="zona-jugador">
+        <div class="panel-envido-bar">
+          <div class="badge-mi-envido">
+            Envido: <strong id="mi-envido-valor">--</strong>
+          </div>
+          <div class="botones-envido-extra">
+            <button class="btn-envido-cantar" onclick="cantarMisTantos()">Cantar mis tantos</button>
+            <button class="btn-envido-resolver" onclick="resolverEnvido()">Comparar Envido</button>
+          </div>
+          <div class="acciones">
+            <button class="btn-repartir" onclick="repartirCartas()">Repartir Cartas</button>
+            <button class="btn-mazo" onclick="irseAlMazo()">Irse al Mazo</button>
+            <button onclick="cantar('ENVIDO')">Envido</button>
+            <button onclick="cantar('REAL ENVIDO')">Real Envido</button>
+            <button onclick="cantar('FALTA ENVIDO')">Falta Envido</button>
+            <button onclick="cantar('TRUCO')">Truco</button>
+            <button onclick="cantar('RETRUCO')">Retruco</button>
+            <button onclick="cantar('VALE CUATRO')">Vale Cuatro</button>
+            <button class="btn-quiero" onclick="cantar('¡QUIERO!')">¡Quiero!</button>
+            <button class="btn-noquiero" onclick="cantar('NO QUIERO')">No Quiero</button>
+          </div>
+        </div>
+
+        <!-- SEÑAS PRIVADAS DE EQUIPO -->
+        <div class="panel-senas" id="panel-senas">
+          <div class="senas-header">
+            <span class="senas-titulo">🤫 Señas de Equipo (solo tu equipo las ve)</span>
+            <span class="senas-ayuda">Especulá con tu compañero o bots</span>
+          </div>
+          <div class="senas-botones">
+            <button type="button" class="btn-sena" onclick="enviarSena('ancho_espada', 'Ancho de Espada (1⚔️)')">⚔️ 1 Espada</button>
+            <button type="button" class="btn-sena" onclick="enviarSena('ancho_basto', 'Ancho de Basto (1🌿)')">🌿 1 Basto</button>
+            <button type="button" class="btn-sena" onclick="enviarSena('siete_espada', '7 de Espada (7⚔️)')">⚔️ 7 Espada</button>
+            <button type="button" class="btn-sena" onclick="enviarSena('siete_oro', '7 de Oro (7🪙)')">🪙 7 Oro</button>
+            <button type="button" class="btn-sena" onclick="enviarSena('buena_carta', 'Tengo buena carta (3 / 2)')">👍 Buena Carta</button>
+            <button type="button" class="btn-sena" onclick="enviarSena('guarda_alta', 'Guardá carta alta / Especulá')">🧠 Especulá / Guardá</button>
+            <button type="button" class="btn-sena" onclick="enviarSena('tengo_envido', 'Tengo buen Envido')">🔥 Envido Fuerte</button>
+            <button type="button" class="btn-sena btn-sena-paso" onclick="enviarSena('sin_nada', 'Paso / Carta baja')">💨 Paso</button>
+          </div>
+          <div id="senas-recibidas" class="senas-recibidas"></div>
+        </div>
+
+        <div id="mis-cartas" class="mis-cartas"></div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR ANOTADOR DE FÓSFOROS, VOZ Y CHAT -->
+    <div class="sidebar">
+      <div class="anotador-fosforos" id="marcador">
+        <div class="anotador-top">
+          <span class="anotador-meta">A 30</span>
+        </div>
+        <div class="anotador-columnas">
+          <div class="anotador-col">
+            <div class="anotador-titulo eq1-titulo">EQUIPO 1</div>
+            <div class="anotador-subtitulo malas" id="estado-eq1">0 MALAS</div>
+            <div class="anotador-cajas" id="fosforos-eq1"></div>
+            <div class="anotador-controles">
+              <button class="btn-fosforo" onclick="modificarPuntoEquipo(1, 1)" title="Sumar 1 punto">+</button>
+              <button class="btn-fosforo" onclick="modificarPuntoEquipo(1, -1)" title="Restar 1 punto">−</button>
+            </div>
+          </div>
+
+          <div class="anotador-divisor"></div>
+
+          <div class="anotador-col">
+            <div class="anotador-titulo eq2-titulo">EQUIPO 2</div>
+            <div class="anotador-subtitulo malas" id="estado-eq2">0 MALAS</div>
+            <div class="anotador-cajas" id="fosforos-eq2"></div>
+            <div class="anotador-controles">
+              <button class="btn-fosforo" onclick="modificarPuntoEquipo(2, 1)" title="Sumar 1 punto">+</button>
+              <button class="btn-fosforo" onclick="modificarPuntoEquipo(2, -1)" title="Restar 1 punto">−</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="voz-panel">
+        <button id="btn-voz" class="btn-voz-off" onclick="toggleVoz()">🔇 Activar Micrófono</button>
+        <span id="voz-estado" class="voz-estado">Voz desconectada</span>
+        <audio id="audio-remoto" autoplay></audio>
+      </div>
+
+      <div id="chat-mensajes" class="chat-mensajes"></div>
+
+      <form class="chat-form" onsubmit="enviarChat(event)">
+        <input type="text" id="chat-input" placeholder="Escribí un mensaje...">
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
