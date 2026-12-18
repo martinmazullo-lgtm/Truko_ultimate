@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burako Online - Mesa Multijugador & Voz</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="lobbyModal" class="modal-overlay">
+        <div class="lobby-box">
+            <div class="lobby-header">BURAKO ONLINE</div>
+            <p>Configura tu mesa para jugar con amigos o contra bots (máx. 3 por equipo).</p>
+            <input type="text" id="playerNameInput" placeholder="Tu apodo (ej. Martita)" maxlength="15">
+            <input type="text" id="roomIdInput" placeholder="Código de Mesa (ej. MESA5700)" value="TIERRA-5700">
+            
+            <div class="lobby-row-selects">
+                <div class="difficulty-selector">
+                    <label for="targetScoreSelect">Puntaje de Partida:</label>
+                    <select id="targetScoreSelect">
+                        <option value="3000" selected>🏆 3000 Puntos</option>
+                        <option value="5000">🔥 5000 Puntos</option>
+                    </select>
+                </div>
+
+                <div class="difficulty-selector">
+                    <label for="botCountSelect">Cantidad de Bots:</label>
+                    <select id="botCountSelect">
+                        <option value="1" selected>🤖 1 Bot (1v1)</option>
+                        <option value="2">🤖 2 Bots (2v1)</option>
+                        <option value="3">🤖 3 Bots (2v2)</option>
+                        <option value="4">🤖 4 Bots (3v2)</option>
+                        <option value="5">🤖 5 Bots (3v3)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="lobby-row-selects">
+                <div class="difficulty-selector">
+                    <label for="botDifficultySelect">Dificultad Bots:</label>
+                    <select id="botDifficultySelect">
+                        <option value="easy">🟢 Fácil</option>
+                        <option value="medium" selected>🟡 Medio</option>
+                        <option value="hard">🔴 Difícil</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="lobby-buttons">
+                <button id="btnPlayFriends" class="btn-gold">Entrar con Amigos</button>
+                <button id="btnPlayBots" class="btn-green">Jugar con Bots</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="matchEndModal" class="modal-overlay hidden">
+        <div class="lobby-box">
+            <div class="lobby-header">🏆 PARTIDA FINALIZADA</div>
+            <p id="matchWinnerText" style="font-size:16px; font-weight:bold; color:#ffd43b;"></p>
+            <button id="btnRestartMatch" class="btn-green" style="width:100%;">Jugar Nueva Partida</button>
+        </div>
+    </div>
+
+    <header class="top-bar">
+        <div class="top-left">
+            <div class="coin-badge">
+                <span class="coin-icon">$</span>
+                <span id="coinAmount">149.0</span>
+                <button class="btn-plus">+</button>
+            </div>
+            <div class="room-info">
+                <span class="badge-e">E</span>
+                <div>
+                    <div class="room-title">Mesa: <span id="displayRoomId">Tierra del Fuego #5700</span></div>
+                    <div class="room-sub" id="statusBanner">Esperando inicio...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="top-center">
+            <span class="logo-brand">🎲 Burako<span>Games</span></span>
+            <div class="goal-badge" title="Cambiar puntaje límite de la partida">
+                Meta:
+                <select id="topTargetScore" class="top-select-goal">
+                    <option value="3000" selected>3000 pts</option>
+                    <option value="5000">5000 pts</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="top-right">
+            <button id="btnMicToggle" class="mic-btn muted" title="Activar/Silenciar Micrófono">
+                🎙️ <span id="micStatusText">Voz OFF</span>
+            </button>
+            <div class="add-bot-group">
+                <select id="topBotDifficulty" class="top-select" title="Nivel del nuevo Bot">
+                    <option value="easy">Fácil</option>
+                    <option value="medium" selected>Medio</option>
+                    <option value="hard">Difícil</option>
+                </select>
+                <button id="btnAddBot" class="btn-top-action" title="Añadir Bot a la mesa (máx. 3 por equipo)">+ Bot</button>
+                <button id="btnRemoveBot" class="btn-top-action btn-remove-bot" title="Quitar Bot para dar lugar a un humano">- Bot</button>
+            </div>
+            <button id="btnRedealRound" class="btn-top-action btn-redeal" title="Volver a repartir fichas a todos manteniendo el puntaje">↻ Repartir</button>
+            <button id="btnRestartTop" class="btn-top-action btn-restart" title="Reiniciar la partida completa desde 0 puntos">⟲ Reiniciar</button>
+            <div class="timer-circle" id="turnTimer">60</div>
+        </div>
+    </header>
+
+    <main class="game-table">
+        <div class="upper-row">
+            <div class="team-badge team-b">
+                <span>B (<span id="teamCountB">0</span>/3)</span>
+                <strong id="scoreTotalB">0 / 3000</strong>
+            </div>
+
+            <div class="other-players-racks" id="otherPlayersRacks">
+                <div class="opponent-rack-wrapper" id="opponentRackWrapper">
+                    <div class="opponent-header">
+                        <span class="player-tag" id="opponentName">Gaston</span>
+                        <span class="opponent-tiles-badge" id="opponentTileCount">11 fichas</span>
+                    </div>
+                    <div class="wooden-rack opponent-rack" id="opponentRack">
+                        <div class="rack-row" id="oppRackTop"></div>
+                        <div class="rack-row" id="oppRackBottom"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="team-badge team-a">
+                <span>A (<span id="teamCountA">0</span>/3)</span>
+                <strong id="scoreTotalA">0 / 3000</strong>
+            </div>
+        </div>
+
+        <section class="meld-board board-b">
+            <div class="points-tab tab-b" id="tablePointsB">0</div>
+            <div class="melds-container" id="meldsContainerB"></div>
+        </section>
+
+        <section class="center-piles">
+            <div class="pile-group" id="deckArea" title="Clic para robar ficha del mazo">
+                <div class="tile-back stack-shadow">
+                    <span class="tile-brand-mark">B</span>
+                </div>
+                <div class="pile-counter" id="deckCount">62</div>
+                <div class="muertos-indicator" id="muertosCount">Muertos: 2</div>
+            </div>
+
+            <div class="pile-group" id="discardArea" title="Clic para levantar el pozo">
+                <div id="discardTopSlot" class="discard-slot">
+                    <span class="empty-slot-text">Pozo</span>
+                </div>
+                <div class="pile-counter" id="discardCount">0</div>
+            </div>
+        </section>
+
+        <section class="meld-board board-a">
+            <div class="points-tab tab-a" id="tablePointsA">0</div>
+            <div class="melds-container" id="meldsContainerA"></div>
+        </section>
+
+        <section class="player-rack-area">
+            <div class="action-controls">
+                <button id="btnBajarJuego" class="btn-action btn-play" disabled>Bajar Juego</button>
+                <button id="btnDescartar" class="btn-action btn-discard" disabled>Descartar Ficha</button>
+                <button id="btnOrdenar" class="btn-action btn-sort">Ordenar</button>
+            </div>
+
+            <div class="wooden-rack player-rack" id="playerRack">
+                <div class="rack-row" id="playerRackTop"></div>
+                <div class="rack-row" id="playerRackBottom"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bottom-bar">
+        <div class="chat-box">
+            <div id="chatLog" class="chat-log"></div>
+            <form id="chatForm" class="chat-form">
+                <input type="text" id="chatInput" placeholder="Escribe un mensaje..." autocomplete="off">
+                <button type="submit">➤</button>
+            </form>
+        </div>
+
+        <div class="my-player-badge">
+            <span class="voice-wave" id="voiceIndicator">●</span>
+            <span id="myDisplayName">Martita</span>
+        </div>
+
+        <div class="bottom-right-btns">
+            <button id="btnLeaveRoom" class="btn-gray">Abandonar Mesa</button>
+        </div>
+    </footer>
+
+    <div id="remoteAudios"></div>
+    <div id="turnBanner" class="turn-banner hidden">¡Es tu turno!</div>
+    <div id="muertoBanner" class="muerto-banner hidden">¡Levantó el Muerto!</div>
+    <div id="toastAlert" class="toast hidden"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="client.js"></script>
+</body>
+</html>
